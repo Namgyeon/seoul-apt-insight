@@ -1,58 +1,37 @@
-import sqlite3
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from datetime import date
 
-app = FastAPI()
+from fastapi import FastAPI, Query
+from sqlmodel import Session, select
+
+from models import Trade, engine
+
+app = FastAPI(title="seoul-apt-insight")
 
 
 @app.get("/")
 def read_root():
-    return {"message": "hello"}
+    return {"message": "seoul-apt-insight"}
 
 
-pcs = [
-    {"id": 1, "name": "mac", "disk": "80%", "last_backup": "2026-10-24"},
-    {"id": 2, "name": "window", "disk": "90%", "last_backup": "2026-09-23"},
-    {"id": 3, "name": "rinux", "disk": "67%", "last_backup": "2026-10-14"},
-]
+@app.get("/trades")
+def list_trades(
+    lawd_cd: str | None = None,  # 구 코드. 예: 11440 (마포구)
+    start: date | None = None,  # 이 날짜부터 (포함). 예: 2025-01-01
+    end: date | None = None,  # 이 날짜까지 (포함)
+    limit: int = Query(default=100, ge=1, le=1000),  # 한 번에 최대 몇 건
+    min_price: int | None = None,
+) -> list[Trade]:
+    """실거래 목록. 필터는 전부 선택이고, 최신 거래부터 돌려준다."""
+    stmt = select(Trade)
+    if lawd_cd:
+        stmt = stmt.where(Trade.lawd_cd == lawd_cd)
+    if start:
+        stmt = stmt.where(Trade.deal_date >= start)
+    if min_price:
+        stmt = stmt.where(Trade.price >= min_price)
+    if end:
+        stmt = stmt.where(Trade.deal_date > end)
+    stmt = stmt.order_by(Trade.deal_date.desc(), Trade.id.desc()).limit(limit)
 
-
-@app.get("/pcs")
-def read_pc_list():
-    conn = sqlite3.connect("app.db")
-    conn.row_factory = sqlite3.Row
-    cur = conn.cursor()
-
-    cur.execute("SELECT * FROM pcs")
-    rows = cur.fetchall()
-    conn.close()
-    return [dict(row) for row in rows]
-
-
-@app.get("/pcs/{pc_id}")
-def read_pc(pc_id: int):
-    for pc in pcs:
-        if pc["id"] == pc_id:
-            return pc
-    raise HTTPException(status_code=404, detail="PC를 찾을 수 없음")
-
-
-# -----------------------------------------------------------------------
-
-
-class PcCreate(BaseModel):
-    name: str
-    disk: str
-    last_backup: str
-
-
-@app.post("/pcs", status_code=201)
-def create_pc(pc: PcCreate):
-    new_pc = {
-        "id": len(pcs) + 1,
-        "name": pc.name,
-        "disk": pc.disk,
-        "last_backup": pc.last_backup,
-    }
-    pcs.append(new_pc)
-    return new_pc
+    with Session(engine) as session:
+        return session.exec(stmt).all()

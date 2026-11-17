@@ -74,3 +74,14 @@
 | `Trade(**t)` | `new Trade({ ...t })` | dict를 펼쳐서 인자로 넘김 |
 | `with Session(engine) as s:` | `try { ... } finally { s.close() }` | 블록 끝나면 자동으로 닫아줌 |
 | `sys.argv[1]` | `process.argv[2]` | 명령줄 인자. Python은 1부터 |
+
+## 2026-11-17 추가 (main.py GET /trades)
+| Python | JS | 메모 |
+|---|---|---|
+| `def f(start: date \| None = None)` (FastAPI 함수) | `searchParams.get("start")` | path에 없는 파라미터 = 쿼리스트링. `?start=2025-01-01`을 `date`로 자동 변환, 실패하면 422 |
+| `Query(default=100, ge=1, le=1000)` | `z.number().min(1).max(1000).default(100)` | 쿼리 값 범위 검증. ge = 이상, le = 이하 |
+| `if start:` | `if (start)` | None이면 거짓. JS의 falsy와 같은 감각 |
+| `stmt = stmt.where(...)` | `query = query.where(...)` (Prisma/Knex 빌더) | 조건을 하나씩 덧붙임. 이 시점엔 아직 DB에 안 감 |
+| `.order_by(Trade.deal_date.desc())` | `ORDER BY deal_date DESC` | 최신순 |
+| `.limit(100)` | `LIMIT 100` | |
+| `session.exec(stmt).all()` | `await db.query(sql)` | 여기서 실제로 SQL이 실행되고 결과 리스트가 나옴 |
