@@ -58,3 +58,11 @@
 2. **포트 3306 충돌.** 증상: `brew services start mysql`은 성공이라는데 접속하면 `Access denied for user 'root'`. 좁히기: 에러 로그(`/opt/homebrew/var/mysql/*.err`)에 `Bind on TCP/IP port: Address already in use`, `ps aux | grep mysqld`에 `/usr/local/mysql/bin/mysqld` (Oracle 공식 8.0.44, Workbench 설치 때 같이 들어와 부팅 시 자동 실행). 원인: brew 서버가 못 뜨고 10초마다 재시도, 접속은 기존 서버로 가서 root 비밀번호를 요구. 해결: brew 서비스 중단, 기존 8.0.44 사용, `study` 계정 생성. 교훈: "성공했다"는 서비스 메시지와 "실제로 떠 있나"는 다르다. 로그 먼저.
 3. **터미널 한글 `????`.** 증상: 단지명이 전부 `?`. 좁히기: `HEX(name)`은 정상 UTF-8 바이트, `SHOW VARIABLES LIKE 'character_set%'`에 client/results가 latin1. 원인: 터미널 클라이언트가 latin1로 접속 신고 → 서버가 결과를 latin1로 변환하며 한글이 `?`로. 저장 데이터는 무사. 해결: `~/.my.cnf`에 `default-character-set=utf8mb4`. 교훈: 한글 깨짐은 저장/전송/파일 중 어느 단계인지 `HEX()`로 가른다.
 - 다음 할 일: 섹션 2 조인 — scratch.sql의 뼈대 문제(단지별 거래 건수 top 5)부터.
+
+## 2026-11-29 (3차) — 섹션 2 내부 조인 (`db/02_join.sql`)
+학습 방식 개정: 시작 퀴즈 → 개념 → "질문 → 분해 → 쿼리" 예시 → 뼈대 문제 → 혼자 풀기 → 깨뜨리기 → 내 말로 설명 → 커밋.
+- **JOIN ON = 행의 값끼리 잇기.** 별칭(t, c)은 부르는 이름일 뿐이고, 실제로 연결되는 건 "거래 행의 complex_id 값 = 단지 행의 id 값". 고유한 건 한쪽(c.id)뿐이라 1:N. 조인은 "모든 조합 만든 뒤 ON이 참인 것만 남김"으로 생각하면 예측이 된다: ON 빼면 4,323×235=1,015,905행, 열쇠 잘못 잡으면 에러 없이 엉터리 235행.
+- **WHERE는 행 조건, HAVING은 바구니(그룹) 조건.** "면적 84 이상"은 행만 보면 알아서 WHERE, "거래 3건 이상"은 묶어 세어야 알아서 HAVING. 묶은 뒤엔 GROUP BY 컬럼과 집계값만 쓸 수 있다(ORDER BY t.price → 1055 에러).
+- **GROUP BY 열쇠는 그 대상의 고유값(id).** 이름으로 묶으면 같은 이름의 다른 단지(두영이지안 3곳)가 한 바구니로 합쳐진다. "같은 값이 여러 줄"은 DISTINCT, "다른 것이 합쳐짐"은 GROUP BY 열쇠 문제. 값 자체가 기준이면(동별, 월별) 값으로 묶는 게 맞다.
+- 자잘한 것: 백틱은 이름, 작은따옴표는 값. 날짜 범위는 `>= 시작 AND < 다음날`(BETWEEN은 양끝 포함, DATETIME에서 월말 누락). 쿼리는 FROM부터 쓰고 SELECT는 마지막.
+- 다음 할 일: 섹션 3 외부 조인 — "거래가 0건인 단지도 나오게"가 출발 질문.
