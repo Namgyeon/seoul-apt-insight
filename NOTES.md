@@ -47,3 +47,14 @@
 - **필터 값은 변수로.** `Trade.price >= min_price`처럼 사용자가 보낸 값을 쓴다. 숫자를 박으면 무슨 값을 보내도 똑같이 걸러진다. `Trade.min_price`처럼 DB에 없는 컬럼을 쓰면 `AttributeError`(서버 500).
 - **검색 결과 0건은 404가 아니라 200 + `[]`.** 날짜를 거꾸로 넣어도 각 거래 날짜를 start·end와 따로 비교할 뿐이라 에러 없이 0건. 막으려면 `start > end` 검사를 따로 넣어야 함.
 - 다음 할 일: router 분리(trades 코드를 별도 파일로) + `start > end`면 422.
+
+## 2026-11-29 — DB 트랙 시작 (섹션 1: MySQL 세팅 + 데이터 이관)
+- **MySQL은 서버.** SQLite는 파일을 열지만 MySQL은 떠 있는 프로세스(포트 3306)에 계정으로 접속한다. 클라이언트(터미널 `mysql`, VS Code 확장, Workbench)는 여러 개여도 서버는 하나라 어디서 넣든 같은 데이터가 보인다.
+- **트랜잭션 안에서 죽으면 전부 0건.** 시드 파일이 세 번째 1,000건에서 죽으면 COMMIT 전이라 trade뿐 아니라 district·apt_complex까지 롤백. 안 감쌌으면 2,000건만 남는 "반만 들어간 DB"가 되고 그게 더 위험.
+- **SELECT 뒤 목록 = 보여줄 컬럼.** 조건이나 정렬에 안 쓰여도 결과에 넣고 싶으면 적는다. `trades.map(t => ({name, deal_date, price}))`의 필드 고르기와 같다.
+
+### 트러블슈팅 (Claude가 만났고, 학습자는 결과만 봤던 것들)
+1. **brew 설치가 꼬임.** 증상: `brew install mysql`이 끝났다는데 `mysql` 명령이 없음. 좁히기: `brew list mysql`로 파일 목록을 보니 `Cellar/mysql/26.10.0.1/26.10.0.1/bin/`처럼 한 겹 더 들어가 있음. 원인: 전날 설치가 중간에 끊겨 남은 폴더 위에 재설치가 풀림. 해결: `brew uninstall` 후 다시 `brew install`. 교훈: "설치됐다"는 메시지보다 실제 실행 파일 위치를 확인.
+2. **포트 3306 충돌.** 증상: `brew services start mysql`은 성공이라는데 접속하면 `Access denied for user 'root'`. 좁히기: 에러 로그(`/opt/homebrew/var/mysql/*.err`)에 `Bind on TCP/IP port: Address already in use`, `ps aux | grep mysqld`에 `/usr/local/mysql/bin/mysqld` (Oracle 공식 8.0.44, Workbench 설치 때 같이 들어와 부팅 시 자동 실행). 원인: brew 서버가 못 뜨고 10초마다 재시도, 접속은 기존 서버로 가서 root 비밀번호를 요구. 해결: brew 서비스 중단, 기존 8.0.44 사용, `study` 계정 생성. 교훈: "성공했다"는 서비스 메시지와 "실제로 떠 있나"는 다르다. 로그 먼저.
+3. **터미널 한글 `????`.** 증상: 단지명이 전부 `?`. 좁히기: `HEX(name)`은 정상 UTF-8 바이트, `SHOW VARIABLES LIKE 'character_set%'`에 client/results가 latin1. 원인: 터미널 클라이언트가 latin1로 접속 신고 → 서버가 결과를 latin1로 변환하며 한글이 `?`로. 저장 데이터는 무사. 해결: `~/.my.cnf`에 `default-character-set=utf8mb4`. 교훈: 한글 깨짐은 저장/전송/파일 중 어느 단계인지 `HEX()`로 가른다.
+- 다음 할 일: 섹션 2 조인 — scratch.sql의 뼈대 문제(단지별 거래 건수 top 5)부터.
