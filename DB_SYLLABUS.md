@@ -1,7 +1,7 @@
 # DB 공부 트랙 — MySQL (커리큘럼 고정)
 
 **원칙**: 커리큘럼은 인프런 「김영한의 실전 데이터베이스 - 기본편」(84강, MySQL) 순서를 그대로 따른다. 섹션·강의 제목만 빌리고, 설명과 예제는 Claude가 **실거래가 데이터**로 새로 만든다. 강의 자료·SQL 파일은 쓰지 않는다.
-**DBMS**: MySQL 8 (Homebrew). PostgreSQL 전환 없음. 회사 MSSQL과 다른 점은 섹션마다 한 줄만 짚는다.
+**DBMS**: MySQL 8.0.44 (맥에 이미 설치된 Oracle 공식 빌드, `/usr/local/mysql`). GUI는 MySQL Workbench, 적재·확인은 터미널 `mysql`(계정은 `~/.my.cnf`). PostgreSQL 전환 없음. 회사 MSSQL과 다른 점은 섹션마다 한 줄만 짚는다.
 **범위**: 기본 문법(SELECT/WHERE/GROUP BY)은 끝난 것으로 본다. 모르는 게 나오면 그 자리에서 3줄로.
 
 ## 세션 형식 (매번 동일)
@@ -18,12 +18,13 @@
 ## 진도
 
 ### 섹션 1. 강의 소개와 수업 자료 — 세션 1
-- [ ] 1~3. 소개, 수업 자료, SQL 소스 파일 → 이 파일이 대신한다
-- [ ] 4~5. MySQL 설치 → `brew install mysql`, `mysql_secure_installation`, 접속 확인
-- 직접 치기: `CREATE DATABASE apt` + SQLite 데이터 이관 스크립트 실행
+- [x] 1~3. 소개, 수업 자료, SQL 소스 파일 → 이 파일 + `db/README.md`
+- [x] 4~5. MySQL 설치 → 기존 8.0.44 사용(brew 서버는 포트 충돌로 중단), `study` 계정 + `~/.my.cnf`, 접속 확인
+- [x] 이관: `db/01_schema.sql` + `db/make_seed.py` → `db/02_seed.sql`. district 25 / apt_complex 235 / trade 4,323
+- 직접 치기: Workbench 연결 만들고 첫 쿼리
 
 ### 섹션 2. 조인1 - 내부 조인 — 세션 1~2
-- [ ] 6. 실습 데이터 준비 (district / apt_complex / trade 분리)
+- [x] 6. 실습 데이터 준비 (district / apt_complex / trade 분리) — 섹션 1에서 같이 끝냄
 - [ ] 7. 조인이 필요한 이유
 - [ ] 8~10. 내부 조인 1·2·3
 - [ ] 11. 문제와 풀이
@@ -128,4 +129,5 @@
 - [ ] 84. 다음으로 → 이 트랙 끝. 더 깊이 가고 싶으면 그때 Real MySQL 8.0 1권(5·8·10·11장)
 
 ## 기록
-- 2026-11-29: 트랙 생성. MySQL 미설치 상태. 다음 세션 = 섹션 1 (설치 + 데이터 이관).
+- 2026-11-29: 트랙 생성.
+- 2026-11-29 (2차): 섹션 1 완료. 맥에 Oracle MySQL 8.0.44가 이미 돌고 있어서 brew 서버는 포트 충돌(3306) → brew 서비스 중단, 기존 서버 사용. 터미널 한글 `????`는 클라이언트 charset(latin1) 문제, 저장 바이트는 정상 → `~/.my.cnf`에 `default-character-set=utf8mb4`. 다음 = 섹션 2 조인(7번 '조인이 필요한 이유'부터).
